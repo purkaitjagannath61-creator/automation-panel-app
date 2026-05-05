@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Pro Automation Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--ok:#22c55e;--bad:#ef4444;--accent:#3b82f6}
+body{font-family:Arial;background:var(--bg);color:#fff;margin:0}
+.wrap{max-width:1300px;margin:auto;padding:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:15px}
+.card{background:var(--card);padding:15px;border-radius:15px}
+h2{text-align:center}
+button{padding:10px;border:none;border-radius:8px;margin:5px;cursor:pointer}
+.on{background:var(--ok)}
+.off{background:var(--bad)}
+.accent{background:var(--accent)}
+.slider{width:100%}
+select{width:100%;padding:8px;border-radius:8px;margin-top:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h2>Pro Multi-Zone Automation</h2>
+
+<div class="grid" id="channels"></div>
+
+<!-- 4 Zone Display Source Control -->
+<div class="card">
+<h3>Display Source Control (4 Zone)</h3>
+<div class="grid">
+
+<div>
+<h4>Display Zone 1</h4>
+<select onchange="setDisplaySource(1,this.value)">
+<option value="HDMI1">HDMI1</option>
+<option value="HDMI2">HDMI2</option>
+<option value="VGA">VGA</option>
+<option value="USB">USB</option>
+</select>
+</div>
+
+<div>
+<h4>Display Zone 2</h4>
+<select onchange="setDisplaySource(2,this.value)">
+<option value="HDMI1">HDMI1</option>
+<option value="HDMI2">HDMI2</option>
+<option value="VGA">VGA</option>
+<option value="USB">USB</option>
+</select>
+</div>
+
+<div>
+<h4>Display Zone 3</h4>
+<select onchange="setDisplaySource(3,this.value)">
+<option value="HDMI1">HDMI1</option>
+<option value="HDMI2">HDMI2</option>
+<option value="VGA">VGA</option>
+<option value="USB">USB</option>
+</select>
+</div>
+
+<div>
+<h4>Display Zone 4</h4>
+<select onchange="setDisplaySource(4,this.value)">
+<option value="HDMI1">HDMI1</option>
+<option value="HDMI2">HDMI2</option>
+<option value="VGA">VGA</option>
+<option value="USB">USB</option>
+</select>
+</div>
+
+</div>
+</div>
+
+<div class="card">
+<h3>Master Zone Control</h3>
+<button class="on" onclick="allControl('ON')">ALL ON</button>
+<button class="off" onclick="allControl('OFF')">ALL OFF</button>
+</div>
+
+</div>
+
+<script>
+const API_URL = "http://192.168.1.100";
+const TOTAL_CHANNELS = 8;
+
+function createChannels(){
+  const container = document.getElementById('channels');
+
+  for(let i=1;i<=TOTAL_CHANNELS;i++){
+    const div = document.createElement('div');
+    div.className = 'card';
+
+    div.innerHTML = `
+      <h3>Zone ${i}</h3>
+      <button class="on" onclick="control(${i},'ON')">ON</button>
+      <button class="off" onclick="control(${i},'OFF')">OFF</button>
+      
+      <input type="range" min="0" max="100" value="50" class="slider" oninput="setVolume(${i},this.value)">
+      <div>Volume: <span id="val${i}">50</span></div>
+
+      <label>Audio Source</label>
+      <select onchange="setSource(${i},this.value)">
+        <option value="BGM">BGM</option>
+        <option value="FIRE">FIRE</option>
+        <option value="AUX">AUX</option>
+      </select>
+
+      <div>Status: <span id="status${i}">--</span></div>
+    `;
+
+    container.appendChild(div);
+  }
+}
+
+function control(ch,state){
+  send({channel:ch,cmd:state});
+}
+
+function setVolume(ch,val){
+  document.getElementById('val'+ch).innerText = val;
+  send({channel:ch,cmd:'VOLUME',value:val});
+}
+
+function setSource(ch,src){
+  send({channel:ch,cmd:'SOURCE',value:src});
+}
+
+function setDisplaySource(zone,src){
+  send({cmd:'DISPLAY_SOURCE',zone:zone,value:src});
+}
+
+function allControl(state){
+  send({cmd:'ALL',value:state});
+}
+
+function send(data){
+  fetch(API_URL+'/control',{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(data)
+  })
+  .then(res=>res.json())
+  .then(updateUI);
+}
+
+function updateUI(data){
+  if(data.channels){
+    data.channels.forEach((ch,i)=>{
+      document.getElementById('status'+(i+1)).innerText = ch;
+    });
+  }
+}
+
+setInterval(()=>{
+  fetch(API_URL+'/status')
+  .then(res=>res.json())
+  .then(updateUI);
+},3000);
+
+createChannels();
+</script>
+</body>
+</html>
